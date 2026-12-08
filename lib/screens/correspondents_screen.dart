@@ -140,7 +140,7 @@ class _CorrespondentsScreenState extends State<CorrespondentsScreen> {
               child: Text(c.name[0].toUpperCase()),
             ),
             title: Text(c.name),
-            subtitle: Text('${c.city} · ${c.relation}'),
+            subtitle: Text('${c.cityLabel} · ${c.relation}'),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
               tooltip: 'Excluir',

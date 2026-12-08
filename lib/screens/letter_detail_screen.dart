@@ -132,7 +132,7 @@ class _LetterDetailScreenState extends State<LetterDetailScreen> {
             Icons.person_outline,
             _correspondent == null
                 ? 'Correspondente removido'
-                : '${_correspondent!.name} · ${_correspondent!.city}',
+                : '${_correspondent!.name} · ${_correspondent!.cityLabel}',
           ),
           _infoRow(
             Icons.calendar_today,

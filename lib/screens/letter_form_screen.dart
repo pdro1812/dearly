@@ -197,7 +197,7 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
         for (final c in _correspondents)
           DropdownMenuItem(
             value: c.id,
-            child: Text('${c.name} (${c.city})'),
+            child: Text('${c.name} (${c.cityLabel})'),
           ),
       ],
       onChanged: (value) => setState(() => _correspondentId = value),
