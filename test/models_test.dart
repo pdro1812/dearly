@@ -16,6 +16,7 @@ void main() {
     expect(copy.title, letter.title);
     expect(copy.status, LetterStatus.enviada);
     expect(copy.date, letter.date);
+    expect(copy.photoPath, isNull);
   });
 
   test('status desconhecido vira rascunho', () {

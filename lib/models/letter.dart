@@ -14,6 +14,7 @@ class Letter {
   final DateTime date;
   final LetterStatus status;
   final String? notes;
+  final String? photoPath;
 
   Letter({
     required this.id,
@@ -22,6 +23,7 @@ class Letter {
     required this.date,
     required this.status,
     this.notes,
+    this.photoPath,
   });
 
   Map<String, dynamic> toJson() => {
@@ -31,6 +33,7 @@ class Letter {
     'date': date.toIso8601String(),
     'status': status.name,
     'notes': notes,
+    'photoPath': photoPath,
   };
 
   factory Letter.fromJson(Map<String, dynamic> json) => Letter(
@@ -44,5 +47,6 @@ class Letter {
       orElse: () => LetterStatus.rascunho,
     ),
     notes: json['notes'] as String?,
+    photoPath: json['photoPath'] as String?,
   );
 }

@@ -5,7 +5,9 @@ import '../models/correspondent.dart';
 import '../models/letter.dart';
 import '../services/correspondent_service.dart';
 import '../services/letter_service.dart';
+import '../services/photo_service.dart';
 import '../widgets/empty_message.dart';
+import '../widgets/letter_photo.dart';
 import '../widgets/status_chip.dart';
 import 'letter_form_screen.dart';
 
@@ -21,6 +23,7 @@ class LetterDetailScreen extends StatefulWidget {
 class _LetterDetailScreenState extends State<LetterDetailScreen> {
   final _letterService = LetterService();
   final _correspondentService = CorrespondentService();
+  final _photoService = PhotoService();
 
   Letter? _letter;
   Correspondent? _correspondent;
@@ -86,6 +89,7 @@ class _LetterDetailScreenState extends State<LetterDetailScreen> {
     setState(() => _deleting = true);
     try {
       await _letterService.delete(_letter!.id);
+      await _photoService.deletePhoto(_letter!.photoPath);
       if (!mounted) return;
       _showMessage('Carta excluída');
       Navigator.pop(context, true);
@@ -124,6 +128,20 @@ class _LetterDetailScreenState extends State<LetterDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (letter.photoPath != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: LetterPhoto(
+                  photo: letter.photoPath!,
+                  width: double.infinity,
+                  fallback: const Text(
+                    'A foto desta carta não foi encontrada.',
+                  ),
+                ),
+              ),
+            ),
           Text(letter.title, style: textTheme.headlineSmall),
           const SizedBox(height: 8),
           StatusChip(status: letter.status),

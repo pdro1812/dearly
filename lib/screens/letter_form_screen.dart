@@ -5,6 +5,8 @@ import '../models/correspondent.dart';
 import '../models/letter.dart';
 import '../services/correspondent_service.dart';
 import '../services/letter_service.dart';
+import '../services/photo_service.dart';
+import '../widgets/letter_photo.dart';
 
 class LetterFormScreen extends StatefulWidget {
   final Letter? letter;
@@ -19,16 +21,19 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _letterService = LetterService();
   final _correspondentService = CorrespondentService();
+  final _photoService = PhotoService();
 
   late final TextEditingController _titleController;
   late final TextEditingController _notesController;
   late DateTime _date;
   late LetterStatus _status;
   String? _correspondentId;
+  String? _photoPath;
 
   List<Correspondent> _correspondents = [];
   bool _loadingCorrespondents = true;
   bool _saving = false;
+  bool _saved = false;
 
   bool get _isEditing => widget.letter != null;
 
@@ -41,11 +46,16 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
     _date = letter?.date ?? DateTime.now();
     _status = letter?.status ?? LetterStatus.rascunho;
     _correspondentId = letter?.correspondentId;
+    _photoPath = letter?.photoPath;
     _loadCorrespondents();
   }
 
   @override
   void dispose() {
+    // Se a pessoa tirou uma foto nova e saiu sem salvar, o arquivo não é usado por nenhuma carta.
+    if (!_saved && _photoPath != widget.letter?.photoPath) {
+      _photoService.deletePhoto(_photoPath);
+    }
     _titleController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -78,6 +88,29 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  Future<void> _pickPhoto(bool fromCamera) async {
+    try {
+      final path = await _photoService.pickPhoto(fromCamera: fromCamera);
+      if (path == null) return;
+      _discardUnsavedPhoto();
+      setState(() => _photoPath = path);
+    } catch (e) {
+      _showMessage('Não foi possível obter a foto.');
+    }
+  }
+
+  void _removePhoto() {
+    _discardUnsavedPhoto();
+    setState(() => _photoPath = null);
+  }
+
+  // A foto original da carta só é apagada ao salvar; fotos novas descartadas são apagadas na hora.
+  void _discardUnsavedPhoto() {
+    if (_photoPath != widget.letter?.photoPath) {
+      _photoService.deletePhoto(_photoPath);
+    }
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -90,10 +123,14 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
       date: _date,
       status: _status,
       notes: notes.isEmpty ? null : notes,
+      photoPath: _photoPath,
     );
 
     try {
       await _letterService.save(letter);
+      final oldPhoto = widget.letter?.photoPath;
+      if (oldPhoto != _photoPath) await _photoService.deletePhoto(oldPhoto);
+      _saved = true;
       if (!mounted) return;
       _showMessage('Carta salva');
       Navigator.pop(context, true);
@@ -159,6 +196,8 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
                       ),
                       maxLines: 4,
                     ),
+                    const SizedBox(height: 8),
+                    _photoSection(),
                     const SizedBox(height: 24),
                     FilledButton.icon(
                       onPressed: _saving ? null : _save,
@@ -202,6 +241,53 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
       ],
       onChanged: (value) => setState(() => _correspondentId = value),
       validator: (value) => value == null ? 'Escolha um correspondente' : null,
+    );
+  }
+
+  Widget _photoSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Foto da carta', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        if (_photoPath != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: LetterPhoto(
+              photo: _photoPath!,
+              height: 200,
+              fallback: const SizedBox(
+                height: 80,
+                child: Center(child: Text('Foto não encontrada')),
+              ),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _removePhoto,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Remover foto'),
+          ),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pickPhoto(true),
+                icon: const Icon(Icons.photo_camera),
+                label: const Text('Tirar foto'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _pickPhoto(false),
+                icon: const Icon(Icons.photo_library),
+                label: const Text('Galeria'),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
