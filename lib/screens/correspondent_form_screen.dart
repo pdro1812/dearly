@@ -189,6 +189,9 @@ class _CorrespondentFormScreenState extends State<CorrespondentFormScreen> {
                 validator: (value) {
                   final text = value?.trim() ?? '';
                   if (text.isEmpty) return 'Informe o nome';
+                  if (text.length < 3) {
+                    return 'O nome precisa ter pelo menos 3 caracteres';
+                  }
                   return null;
                 },
               ),
@@ -215,6 +218,7 @@ class _CorrespondentFormScreenState extends State<CorrespondentFormScreen> {
                   labelText: 'Observações (opcional)',
                 ),
                 maxLines: 3,
+                maxLength: 300,
               ),
               const SizedBox(height: 8),
               Row(

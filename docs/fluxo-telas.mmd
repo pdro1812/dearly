@@ -1,0 +1,8 @@
+flowchart TD
+  H["Minhas cartas<br/>LetterCard · StatusChip · EmptyMessage"] -->|botão +| LF["Nova / editar carta"]
+  H -->|toque na carta| LD["Detalhe da carta<br/>StatusChip"]
+  LD -->|Editar| LF
+  LD -->|Excluir| H
+  H -->|ícone pessoas| C["Correspondentes<br/>EmptyMessage"]
+  C -->|botão + ou toque| CF["Novo / editar correspondente"]
+  LF -->|sem correspondentes: Cadastrar| CF

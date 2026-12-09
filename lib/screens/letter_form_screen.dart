@@ -7,6 +7,7 @@ import '../services/correspondent_service.dart';
 import '../services/letter_service.dart';
 import '../services/photo_service.dart';
 import '../widgets/letter_photo.dart';
+import 'correspondent_form_screen.dart';
 
 class LetterFormScreen extends StatefulWidget {
   final Letter? letter;
@@ -61,13 +62,14 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
     super.dispose();
   }
 
-  Future<void> _loadCorrespondents() async {
+  Future<void> _loadCorrespondents({String? select}) async {
     try {
       final list = await _correspondentService.getAll();
       list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       if (!mounted) return;
       setState(() {
         _correspondents = list;
+        if (select != null) _correspondentId = select;
         if (!list.any((c) => c.id == _correspondentId)) _correspondentId = null;
         _loadingCorrespondents = false;
       });
@@ -78,12 +80,20 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
     }
   }
 
+  Future<void> _addCorrespondent() async {
+    final created = await Navigator.push<Correspondent>(
+      context,
+      MaterialPageRoute(builder: (_) => const CorrespondentFormScreen()),
+    );
+    if (created != null) _loadCorrespondents(select: created.id);
+  }
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(1950),
-      lastDate: DateTime(2100),
+      lastDate: DateTime.now(),
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -167,6 +177,9 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty) return 'Informe um título';
+                        if (text.length < 3) {
+                          return 'O título precisa ter pelo menos 3 caracteres';
+                        }
                         return null;
                       },
                     ),
@@ -195,6 +208,10 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
                         labelText: 'Observações (opcional)',
                       ),
                       maxLines: 4,
+                      maxLength: 300,
+                      validator: (value) => (value?.length ?? 0) > 300
+                          ? 'Use no máximo 300 caracteres'
+                          : null,
                     ),
                     const SizedBox(height: 8),
                     _photoSection(),
@@ -219,12 +236,21 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
 
   Widget _correspondentField() {
     if (_correspondents.isEmpty) {
-      return const Card(
+      return Card(
         child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'Você ainda não cadastrou ninguém. Use o ícone de pessoas na tela inicial para cadastrar a pessoa com quem troca cartas.',
-            textAlign: TextAlign.center,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              const Text(
+                'Você ainda não cadastrou ninguém. Cadastre a pessoa com quem troca cartas para continuar.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                onPressed: _addCorrespondent,
+                child: const Text('Cadastrar correspondente'),
+              ),
+            ],
           ),
         ),
       );
@@ -232,11 +258,17 @@ class _LetterFormScreenState extends State<LetterFormScreen> {
     return DropdownButtonFormField<String>(
       initialValue: _correspondentId,
       decoration: const InputDecoration(labelText: 'Correspondente'),
+      // Ocupa só a largura da tela: nomes e cidades longos são cortados com "..."
+      // em vez de estourar o layout em telas de celular.
+      isExpanded: true,
       items: [
         for (final c in _correspondents)
           DropdownMenuItem(
             value: c.id,
-            child: Text('${c.name} (${c.cityLabel})'),
+            child: Text(
+              '${c.name} (${c.cityLabel})',
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
       ],
       onChanged: (value) => setState(() => _correspondentId = value),
