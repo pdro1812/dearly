@@ -19,16 +19,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _letterService = LetterService();
   final _correspondentService = CorrespondentService();
+  final _searchController = TextEditingController();
 
   List<Letter> _letters = [];
   Map<String, String> _names = {};
   bool _loading = true;
   String? _error;
+  LetterStatus? _filter;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -57,10 +65,26 @@ class _HomeScreenState extends State<HomeScreen> {
   String _nameOf(Letter letter) =>
       _names[letter.correspondentId] ?? 'Sem correspondente';
 
-  List<Letter> get _sortedLetters {
-    final result = [..._letters];
+  List<Letter> get _visibleLetters {
+    final query = _searchController.text.trim().toLowerCase();
+    final result = _letters
+        .where((l) => _filter == null || l.status == _filter)
+        .where(
+          (l) =>
+              query.isEmpty ||
+              l.title.toLowerCase().contains(query) ||
+              _nameOf(l).toLowerCase().contains(query),
+        )
+        .toList();
     result.sort((a, b) => b.date.compareTo(a.date));
     return result;
+  }
+
+  String get _summary {
+    int count(LetterStatus s) => _letters.where((l) => l.status == s).length;
+    return '${count(LetterStatus.enviada)} enviadas · '
+        '${count(LetterStatus.recebida)} recebidas · '
+        '${count(LetterStatus.rascunho)} rascunhos';
   }
 
   Future<void> _openForm() async {
@@ -128,18 +152,69 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    final letters = _sortedLetters;
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 88),
-      itemCount: letters.length,
-      itemBuilder: (context, index) {
-        final letter = letters[index];
-        return LetterCard(
-          letter: letter,
-          correspondentName: _nameOf(letter),
-          onTap: () => _openDetail(letter),
-        );
-      },
+    final letters = _visibleLetters;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: TextField(
+            controller: _searchController,
+            decoration: const InputDecoration(
+              hintText: 'Pesquisar por título ou pessoa',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              _filterChip('Todas', null),
+              for (final status in LetterStatus.values)
+                _filterChip(status.label, status),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(_summary, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ),
+        Expanded(
+          child: letters.isEmpty
+              ? const EmptyMessage(
+                  icon: Icons.search_off,
+                  message: 'Nenhuma carta encontrada.',
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  itemCount: letters.length,
+                  itemBuilder: (context, index) {
+                    final letter = letters[index];
+                    return LetterCard(
+                      letter: letter,
+                      correspondentName: _nameOf(letter),
+                      onTap: () => _openDetail(letter),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _filterChip(String label, LetterStatus? status) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: _filter == status,
+        onSelected: (_) => setState(() => _filter = status),
+      ),
     );
   }
 }
