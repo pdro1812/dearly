@@ -12,7 +12,7 @@ Conversamos o dia todo pelo celular, mas quase não criamos memórias que dá pa
 ## Integrantes
 
 - Pedro Ottoni
-- Gabriel
+- Gabriel Maldaner
 
 ## Funcionalidades
 
@@ -106,6 +106,12 @@ Por privacidade, o app nunca guarda endereço, só a cidade do correspondente.
 
 Não há login nem credenciais.
 
+## Prints das telas
+
+| Tela inicial | Nova / editar carta | Detalhe da carta |
+| :---: | :---: | :---: |
+| <img src="docs/tela-inicial.png" alt="Tela inicial com lista, pesquisa e filtros" width="240" /> | <img src="docs/form.png" alt="Formulário de nova carta" width="240" /> | <img src="docs/detalhes.png" alt="Tela de detalhes da carta" width="240" /> |
+
 ## Fluxo de telas
 
 ```mermaid
@@ -118,6 +124,8 @@ flowchart TD
   C -->|botão + ou toque| CF["Novo / editar correspondente"]
   LF -->|sem correspondentes: Cadastrar| CF
 ```
+
+[Ver imagem do fluxo de telas (PNG)](docs/diagrama.png)
 
 ## Recurso adicional: foto da carta
 
@@ -132,3 +140,8 @@ flowchart TD
 - Cadastrar ou editar correspondente exige internet (consulta ao IBGE); cartas e a lista funcionam offline
 - Correspondentes cadastrados antes da integração com o IBGE aparecem só com a cidade, até serem editados
 - As fotos ficam no armazenamento do navegador (cerca de 5 MB), então cabem poucas; em computadores, "Tirar foto" abre o seletor de arquivos
+
+## Vídeo de apresentação
+
+- [Apresentação do Dearly no YouTube (não listado)](https://youtu.be/VBdYf5m7bbE)
+
